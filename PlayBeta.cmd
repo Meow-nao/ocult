@@ -6,5 +6,5 @@ if not exist "%EDITOR%" (
   pause
   exit /b 1
 )
-start "" "%EDITOR%" -projectPath "%~dp0." -openfile "%~dp0Assets\Club.unity"
+start "" "%EDITOR%" -projectPath "%~dp0." -executeMethod ClubStudio.PlayBeta
 

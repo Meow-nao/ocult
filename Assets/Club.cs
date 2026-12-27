@@ -56,7 +56,11 @@ namespace Yeonmo
             output=gameObject.AddComponent<AudioSource>();output.playOnAwake=false;output.spatialBlend=0;
             for(int i=0;i<fx.Length;i++)fx[i]=Sound(i);
             beam=Mask(256,0);shade=Mask(128,1);foot=Mask(64,2);
-            LoadArt();Resume();
+            LoadArt();
+#if UNITY_EDITOR
+            if(book!=null&&LoadPreview())return;
+#endif
+            Resume();
         }
         void OnDestroy()
         {
@@ -123,6 +127,9 @@ namespace Yeonmo
         void Sfx(int i=0){if(!muted&&output)output.PlayOneShot(fx[i],i==4?.18f:.46f);}
         void Save()
         {
+#if UNITY_EDITOR
+            if(testRun)return;
+#endif
             if(g!=null&&!title)PlayerPrefs.SetString(Slot,JsonUtility.ToJson(g));
             PlayerPrefs.SetInt(Album,seen);PlayerPrefs.SetInt("club.muted",muted?1:0);PlayerPrefs.SetInt("club.quiet",quiet?1:0);PlayerPrefs.SetInt("club.light",brightness);
             PlayerPrefs.Save();dirty=false;autosave=tick+2;
@@ -299,7 +306,29 @@ namespace Yeonmo
                 }
             }
             if(popup)Popup();
+#if UNITY_EDITOR
+            if(testRun)Text(R(856,694,406,24),"장면 테스트   /   저장하지 않음",14,gold,true,true);
+#endif
             if(tick<tipUntil&&modal==""){Card(R(345,20,590,52));Text(R(355,23,570,45),tip,19,gold,true,true);}
         }
+#if UNITY_EDITOR
+        bool testRun;
+        bool LoadPreview()
+        {
+            const string key="Yeonmo.ScenePreview";
+            int code=UnityEditor.SessionState.GetInt(key,-1);
+            if(code<0)return false;
+            UnityEditor.SessionState.EraseInt(key);
+            testRun=true;
+            int id=code%10, index=code/10%100, screen=code/1000;
+            g=new Game();title=false;
+            g.day=screen==2?book.nights[index].day:screen==3?9:index;
+            g.Travel(g.FriendRoom(id));
+            if(screen==1)g.Partner(id);
+            if(screen==2){g.friend=id;g.Set(Page.Shadow);}
+            if(screen==3){g.friend=id;g.lastWalk=true;g.ending=index;g.Set(Page.Ending);}
+            Change();return true;
+        }
+#endif
     }
 }

@@ -13,27 +13,34 @@ namespace Yeonmo
         string[] talkback={"카메라가 자꾸 네 뒤에 초점을 잡아. 한 발만 옆으로 와 봐.","녹음은 껐어. 이제 너한테만 들리게 얘기할게.","오늘 일지는 내가 쓸게. 너는 잠깐 여기 있어.","선배, 잠깐만요. 저 지금 대사 까먹었어요."};
         void TitleView()
         {
-            Draw(shade,R(0,0,660,720),Alpha(ink,.94f));Motes();
-            Text(R(66,88,430,30),"연 모 고 등 학 교     /     동 아 리   일 지     06",15,gold,true);
-            Box(R(68,138,44,3),rose);
+            Draw(shade,R(0,0,720,720),Alpha(ink,.94f));Motes();
+            Box(R(66,82,254,38),Alpha(ink,.79f),19);
+            Dot(88,101,9,rose);
+            Text(R(105,84,209,34),"연모고등학교   ·   비밀 일지",16,gold,true);
+            Box(R(68,138,311,1),lineColor);Box(R(68,137,58,3),rose);
             Text(R(61,150,500,77),"방과 후",57,cream,true);
+            Text(R(59,214,520,103),"오컬트부",78,ink,true);
             Text(R(57,209,520,103),"오컬트부",78,cream,true);
-            Text(R(69,315,455,40),"―   "+book.subtitle,23,rose,true);
+            Text(R(69,316,455,40),"―   "+book.subtitle,23,rose,true);
             bool exists=g!=null;
-            if(Btn(R(67,390,331,58),exists?"이어하기      ·      "+(g.day+1)+"일차":"새로 시작",true))
+            if(Btn(R(58,390,277,58),exists?"이어하기      ·      "+(g.day+1)+"일차":"새로 시작",true))
             {if(exists){title=false;Change();}else StartRun();return;}
-            if(exists&&Btn(R(67,459,331,50),"새로 시작"))modal="reset";
+            if(exists&&Btn(R(58,459,277,50),"새로 시작"))modal="reset";
             float y=exists?522:460;
-            if(Btn(R(67,y,160,49),"사진첩"))modal="album";
-            if(Btn(R(238,y,160,49),"설정"))modal="settings";
-            if(Btn(R(67,y+61,331,46),"게임 종료",false,true,17))modal="exit";
-            Text(R(68,657,690,34),"BETA  0.1     /     한결의 열흘     ·     자동 저장     ·     F5  그림과 대사 새로 읽기",15,mutedInk);
+            if(Btn(R(58,y,133,49),"사진첩"))modal="album";
+            if(Btn(R(202,y,133,49),"설정"))modal="settings";
+            if(Btn(R(58,y+61,277,46),"게임 종료",false,true,17))modal="exit";
+            Text(R(68,657,690,34),"BETA  0.2     /     한결의 열흘     ·     자동 저장     ·     F5  그림과 대사 새로 읽기",15,mutedInk);
         }
         Vector2 Point(int i)
         {
             if(i>=4){Spot s=location.items[i-4];return new Vector2(s.x,s.y);}
-            if(g.day==0)return new Vector2(location.slots[i*2],location.slots[i*2+1]);
-            return g.room==0?new Vector2(42,58):g.room==1?new Vector2(54,63):g.room==2?new Vector2(62,59):new Vector2(49,61);
+            return FriendPoint(i,g.room);
+        }
+        Vector2 FriendPoint(int i,int rr)
+        {
+            if(g.day==0)return new Vector2(book.campus[rr].slots[i*2],book.campus[rr].slots[i*2+1]);
+            return rr==0?new Vector2(42,58):rr==1?new Vector2(54,63):rr==2?new Vector2(62,59):new Vector2(49,61);
         }
         Vector2 ScreenPoint(Vector2 p)=>new Vector2(map.x+p.x*map.width/100,map.y+p.y*map.height/100);
         Vector2 Bound(Vector2 p)
@@ -101,29 +108,12 @@ namespace Yeonmo
         void Field()
         {
             Box(full,ink);
-            Text(R(22,9,260,27),DateName,16,rose,true);
-            Text(R(21,32,315,50),g.lastWalk?"축제가 끝난 뒤":chapter.title,26,cream,true);
-            for(int i=0;i<4;i++)
-            {
-                string names="";
-                for(int j=0;j<4;j++)if(g.FriendRoom(j)==i)names+=" "+book.crew[j].nick;
-                if(g.day==0&&i==0)names=" 전원";
-                if(Btn(R(320+174*i,20,164,49),book.campus[i].name+(names.Length>0?"  ·"+names:""),i==g.room,true,17))
-                {g.Travel(i);hot=-1;Change();return;}
-            }
-            if(Btn(R(1031,20,106,49),"일지  J",false,true,17))modal="journal";
-            if(Btn(R(1147,20,113,49),"메뉴  Esc",false,true,17))modal="pause";
+            MapBar();
             Box(In(map,-2),lineColor);
             Pic("fields",map,g.room,2,2,Tone(.73f,.91f),.004f);
             if(!quiet)Motes();
             if(going){var to=ScreenPoint(goal);Draw(foot,R(to.x-28,to.y-14,56,28),gold);}
-            for(int i=4;i<8;i++)
-            {
-                var p=ScreenPoint(Point(i));bool took=i==4&&g.gifts[g.room]>0||i==5&&g.stamps[g.room];
-                Rect btn=R(Mathf.Clamp(p.x-57,map.x+4,map.xMax-118),p.y-18,114,36);
-                if(Btn(btn,(took?"✓ ":i==5?"?  ":"+  ")+TargetName(i),hot==i,true,16,took?mint:gold))
-                {activeTarget=i;goal=Approach(i);going=true;return;}
-            }
+            for(int i=4;i<8;i++)FieldMarker(i);
             bool player=false;
             for(int rank=0;rank<4;rank++)
             {
@@ -134,43 +124,23 @@ namespace Yeonmo
                 float lift=quiet?0:Mathf.Sin(tick*1.5f+i*3)*2;
                 Rect r=R(p.x-51,p.y-135+lift,102,136);
                 Draw(foot,R(p.x-46,p.y-14,92,27),Alpha(ink,.77f));
-                GUI.color=Tone(.95f,1);
-                GUI.DrawTextureWithTexCoords(r,art["friends"],R(new[]{.039f,.27f,.489f,.727f}[i],0,.239f,1));
-                GUI.color=Color.white;
+                Figure(i,p.x,p.y+lift,141,Tone(.96f,1));
                 Rect tag=R(p.x-46,p.y+4,92,32);
                 if(Btn(tag,TargetName(i)+(g.gifts[i]==1?" !":""),hot==i,true,16,accents[i])||Hit(r))
                 {activeTarget=i;goal=Approach(i);going=true;return;}
             }
             if(!player)DrawPlayer();
             if(Hit(map)){activeTarget=-1;going=true;goal=Bound(new Vector2((pointer.x-map.x)*100/map.width,(pointer.y-map.y)*100/map.height));}
-            Card(R(1027,90,235,558));
-            Text(R(1047,107,208,38),"오늘의 짝",21,gold,true);
-            Text(R(1047,151,202,45),g.lastWalk?"못다 한 일은 지금 마무리하자.":"친구에게 말을 걸고\n같이 활동을 시작하세요.",16,mutedInk);
-            for(int i=0;i<4;i++)
-            {
-                float top=215+i*72;
-                Face(i,0,R(1049,top,52,52));var who=book.crew[i];
-                Text(R(1114,top-3,132,27),who.name+"   ♥ "+g.bond[i],17,accents[i],true);
-                Text(R(1114,top+24,134,28),book.campus[g.FriendRoom(i)].name+(g.gifts[i]==1?"  ·  분실물":""),15,cream);
-                if(Hit(R(1040,top-4,203,60)))
-                {
-                    int rr=g.FriendRoom(i);if(rr!=g.room)g.Travel(rr);
-                    activeTarget=i;goal=Approach(i);going=true;hot=-1;return;
-                }
-            }
-            Box(R(1045,510,198,1),lineColor);
-            Text(R(1047,521,201,46),"도장 "+g.Marks+"/4    밤의 흔적 "+g.Clues+"/5",16,gold,true);
-            if(g.lastWalk){if(Btn(R(1046,578,195,49),"하교하기",true))Go(Page.Choose);}
-            else if(Btn(R(1046,578,195,49),"조사 수첩",false,true,18))modal="journal";
-            Text(R(25,661,816,37),"WASD · 방향키   이동       E · 스페이스   조사       대상 클릭   다가가서 대화       바닥 클릭   이동",16,mutedInk);
-            Text(R(855,660,400,40),hot>=0?"E    "+TargetName(hot):"한결    /    2학년 기록 담당",18,gold,true,true);
+            Roster();
+            Text(R(18,660,774,40),"WASD   이동      E   조사      1~4   장소 이동      Tab   지도      B   모의 전투",16,mutedInk);
+            Text(R(821,660,431,40),hot>=0?"E    "+TargetName(hot):location.name+"    /    "+(g.day+1)+"일차",18,gold,true,true);
         }
         void DrawPlayer()
         {
             var p=ScreenPoint(new Vector2(g.x,g.y));Draw(foot,R(p.x-42,p.y-14,84,28),Alpha(ink,.8f));
             int frame=walking?(int)step%4:0;
-            Pic("walkerMale",R(p.x-72,p.y-140,144,144),g.dir*4+frame,4,4,Tone(.96f,1),.003f);
-            Box(R(p.x-21,p.y+4,42,4),gold,2);
+            Pic("walkerMale",R(p.x-72,p.y-139,144,144),g.dir*4+frame,4,4,Tone(.96f,1),.003f);
+            Box(R(p.x-20,p.y+4,40,4),gold,2);
         }
         void MenuButton(){if(Btn(R(1130,25,120,43),"메뉴  Esc",false,true,17))modal="pause";}
         void Dialogue()
@@ -181,6 +151,7 @@ namespace Yeonmo
             int who=now.speaker==7?g.friend:now.speaker;
             string name=who==4?"한결":who==5?"활동 일지":who==6?"나와 같은 목소리":book.crew[who].name;
             if(!finale&&!dark){Box(full,Alpha(ink,.21f));Motes();}
+            if(finale&&Age<.6f&&!quiet)Box(full,Alpha(ink,1-Age/.6f));
             string section=finale?book.endings[g.ending].name:dark?"18:06    /    "+night.title:g.page==Page.Reply?"집에 가는 길":chapter.title;
             Box(R(25,24,485,49),Alpha(ink,.87f),10);
             Text(R(44,26,456,44),((g.day+1).ToString("00"))+"   /   "+section,19,dark?red:cream,true);
@@ -189,16 +160,20 @@ namespace Yeonmo
             bool showFace=who<=4&&!finale;
             if(showFace)
             {
-                var faceRect=R(74,157+(quiet?0:12*Mathf.Exp(-Age*14)),394,394);
-                Box(In(faceRect,-12),ink,8);Face(who,now.face,faceRect);
+                var faceRect=R(79,93+(quiet?0:10*Mathf.Exp(-Age*14)),386,386);
+                Box(In(faceRect,-10),Alpha(ink,.88f),8);Face(who,now.face,faceRect);
+                Box(R(97,82,82,21),Alpha(accents[who],.7f),2);
             }
             if(dark&&who==6&&!quiet)Box(full,Alpha(Hex("370920"),.14f+.08f*Mathf.Sin(5*tick)));
-            Card(R(53,490,1174,201),Alpha(ink,.965f));
+            Card(R(53,490,1174,201),Alpha(ink,.958f));
+            Box(R(55,514,4,30),accents[who],2);
+            Box(R(84,549,1105,1),Alpha(accents[who],.26f));
+            Gauge(R(84,677,1104,3),(g.line+1)/(float)lines.Length,accents[who]);
             Text(R(84,505,863,40),name+(g.page==Page.Reply&&g.kind&&g.line==1?"    ♥ +1":""),23,accents[who],true);
             int n=quiet?now.text.Length:Mathf.Clamp((int)((tick-letterTime)*44),0,now.text.Length);
             Text(R(84,553,1105,82),now.text.Substring(0,n),25,who==6?rose:cream);
             Text(R(87,643,745,31),(g.line+1)+" / "+lines.Length+"     ·     클릭하거나 스페이스",16,mutedInk);
-            Text(R(978,642,203,32),g.page==Page.Shadow&&g.line==lines.Length-1?"손전등 켜기  ›":"계속  ›",17,gold,true,true);
+            Text(R(978,642,203,32),g.page==Page.Intro&&g.day==4&&g.line==lines.Length-1?"전투 시작  ›":g.page==Page.Shadow&&g.line==lines.Length-1?"손전등 켜기  ›":"계속  ›",17,gold,true,true);
             if(Hit(full))Continue();
         }
         void DateView()
@@ -246,6 +221,9 @@ namespace Yeonmo
         void Popup()
         {
             Box(full,Alpha(ink,.78f));
+            if(modal=="map"){CampusMap();return;}
+            if(modal=="training"){Training();return;}
+            if(modal=="battleHelp"){BattleHelp();return;}
             if(modal=="album"&&albumPreview>=0)
             {EndingArt(full,albumPreview);if(Btn(R(1044,647,208,49),"사진첩으로")||Hit(full))albumPreview=-1;return;}
             if(modal=="journal"||modal=="album"){Collection();return;}
@@ -255,7 +233,7 @@ namespace Yeonmo
                 Card(R(105,123,1070,466));Face(person,gift?1:g.lastWalk?5:(g.day+person)%3==0?4:0,R(143,170,365,365));
                 Text(R(550,157,576,43),f.name+"      "+f.grade+"학년   /   "+f.role+"     ♥ "+g.bond[person],24,accents[person],true);
                 Text(R(550,222,578,113),gift?f.gift[1]+"\n"+f.gift[2]:g.lastWalk?talkback[person]:f.comments[g.day],23);
-                Text(R(550,353,577,42),gift?"분실물 전달    ♥ +2":assists[person],17,gold);
+                Text(R(550,353,577,42),gift?"분실물 전달    ♥ +2":assists[person]+"     /     "+f.skill+"  ·  "+f.skillText,16,gold);
                 if(!gift&&g.gifts[person]==1&&Btn(R(550,414,574,50),f.gift[0]+" 돌려주기",false,true,19,mint))
                 {g.Give(person);Save();modal="gift";return;}
                 if(Btn(R(550,488,357,56),g.lastWalk?"하굣길 고르기":"오늘의 짝으로 정하기",true))

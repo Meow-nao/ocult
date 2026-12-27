@@ -10,7 +10,7 @@ namespace Yeonmo
             "사진 속 세 군데를 눌러서 조사하자.",
             "거꾸로 읽으면 무슨 말일까?",
             "방향을 정한 뒤 접었다 펼 횟수를 골라 보자.",
-            "두 판을 먼저 이기면 크림빵은 우리 거!",
+            "수호령을 봉인하고 크림빵을 지키자.",
             "카드 두 장씩 뒤집어 같은 그림을 찾자.",
             "흩어진 네 조각을 순서대로 눌러 보자.",
             "불빛이 있는 칸을 다섯 번 누르자.",
@@ -21,9 +21,9 @@ namespace Yeonmo
         {
             Box(full,Alpha(ink,.52f));MenuButton();
             Text(R(60,25,900,52),chapter.title,34,cream,true);
-            Card(R(53,96,333,554));Face(g.friend,t.done?5:g.day==4?4:0,R(84,130,270,270));
+            Card(R(53,96,333,554));Face(g.friend,t.done?5:0,R(84,130,270,270));
             Text(R(80,421,290,45),mate.name+"     ♥ "+g.bond[g.friend],23,accents[g.friend],true);
-            Text(R(80,477,275,80),g.day==4?mate.skill+"  ·  "+mate.skillText:Tips[g.day],20,cream);
+            Text(R(80,477,275,80),Tips[g.day],20,cream);
             Text(R(80,569,279,53),t.done?"활동 완료":chapter.note,16,gold,true);
             Card(R(413,96,816,554));
             Text(R(450,116,738,40),"ACT   "+(g.day+1).ToString("00")+"       /       "+chapter.note,19,rose,true);
@@ -34,7 +34,6 @@ namespace Yeonmo
                 case 1:CameraGame();break;
                 case 2:case 9:Orders();break;
                 case 3:Paper();break;
-                case 4:Battle();break;
                 case 5:Memory();break;
                 case 6:Letter();break;
                 case 7:Lantern();break;
@@ -111,14 +110,6 @@ namespace Yeonmo
                 }
             }
             if(t.done){var r=book.fortunes[(t.choice+t.count)%4];Text(R(452,461,741,79),r.col+"    "+r.msg,22,gold,true,true);}
-        }
-        void Battle()
-        {
-            Text(R(465,211,712,72),"한결  "+t.win+"     :     "+t.loss+"  수호령",36,gold,true,true);
-            Text(R(460,308,710,56),t.done?(t.win>=2?"우리 조 승리!":"다 같이 나눠 먹기로 했다."):g.friend==0?"서린의 연사   /   이번에는 "+book.hands[t.other]+"!":"제 "+(t.round+1)+" 판   /   최대 6판",21,mint,true,true);
-            for(int i=0;i<3;i++)if(Btn(R(471+238*i,398,221,79),book.hands[i],false,!t.done,24))
-            {t.Hand(book,g.friend,i,Random.Range(0,3));Save();}
-            Text(R(447,483,748,73),t.report,20,cream,true,true);
         }
         void Memory()
         {

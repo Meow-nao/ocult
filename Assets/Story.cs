@@ -54,7 +54,7 @@ namespace Yeonmo
         public Spot[] shots;
         public Prompt[] sounds,orders;
         public Fortune[] fortunes;
-        public string[] hands,drinks,letterParts;
+        public string[] drinks,letterParts;
         public int NightIndex(int day) => Array.FindIndex(nights,n=>n.day==day);
         public void Check()
         {
@@ -75,22 +75,52 @@ namespace Yeonmo
                 CheckLines(n.intro,n.title);CheckLines(n.outro,n.title);
             }
             foreach(var e in endings)CheckLines(e.lines,e.name);
-            Need(shots.Length==3&&pencil.Length==3&&sounds.Length==3&&orders.Length==3&&hands.Length==3&&fortunes.Length==4&&letterParts.Length==4&&drinks.Length==4,"활동");
+            Need(shots.Length==3&&pencil.Length==3&&sounds.Length==3&&orders.Length==3&&fortunes.Length==4&&letterParts.Length==4&&drinks.Length==4,"활동");
             foreach(var p in pencil)CheckLines(p.lines,p.q);
             Need(sounds.All(s=>s.choices.Length==3&&s.choices.Contains(s.answer))&&orders.All(o=>drinks.Contains(o.answer)),"정답");
         }
     }
 
-    public enum Page { Field, Intro, Play, Recap, Date, Reply, Shadow, Hunt, Caught, After, Choose, Ending, Credits }
+    public enum Page { Field, Intro, Play, Recap, Date, Reply, Shadow, Hunt, Caught, After, Choose, Ending, Credits, Fight }
     [Serializable] public class Game
     {
-        public int version=1,day,room,dir,friend=-1,ending=-1,line;
+        public int version=2,day,room,dir,friend=-1,ending=-1,line;
         public float x=50,y=77;
         public Page page;
         public int[] bond=new int[4], gifts=new int[4];
         public bool[] stamps=new bool[4],traces=new bool[5];
         public string[] notes=new string[10];
         public bool kind,lastWalk;
+        public Battle battle;
+        public void BeginBattle(int boss,bool practice=false,int buddy=-1)
+        {
+            battle=Battle.Start(boss,buddy<0?friend:buddy,practice);
+            Set(Page.Fight);
+        }
+        public void Retry(bool help)
+        {
+            if(page==Page.Fight&&battle!=null)
+                battle=Battle.Start(battle.boss,battle.partner,battle.training,help);
+        }
+        public void FinishBattle(Story book)
+        {
+            if(page!=Page.Fight||battle==null)return;
+            if(battle.training){Set(Page.Field);}
+            else if(!battle.Won)return;
+            else if(battle.boss==0){task.round=battle.round;task.done=true;Set(Page.Recap);}
+            else {traces[Night(book)]=true;Set(Page.After);}
+            battle=null;
+        }
+        public void Upgrade()
+        {
+            if(version==1)
+            {
+                if(page==Page.Play&&day==4)BeginBattle(0);
+                if(day>=4&&notes!=null&&notes.Length>4&&!string.IsNullOrEmpty(notes[4]))
+                    notes[4]="크림빵 수호령  ·  예전 일지";
+                version=2;
+            }
+        }
         public TaskState task=new TaskState();
         public int Night(Story book)=>book.NightIndex(day);
         public int FriendRoom(int id)=>day==0?0:(day+id)%4;
@@ -140,7 +170,7 @@ namespace Yeonmo
             if(++line<lines.Length)return;
             switch(page)
             {
-                case Page.Intro:Set(Page.Play);break;
+                case Page.Intro:if(day==4)BeginBattle(0);else Set(Page.Play);break;
                 case Page.Recap:Set(Page.Date);break;
                 case Page.Reply:if(Night(b)>=0)Set(Page.Shadow);else Tomorrow();break;
                 case Page.Shadow:StartHunt();break;
@@ -170,7 +200,12 @@ namespace Yeonmo
             if(dx*dx+dy*dy<=radius*radius)
             {
                 task.misses=0;
-                if(++task.found==2){traces[Night(b)]=true;Set(Page.After);}
+                if(++task.found==2)
+                {
+                    int enemy=Array.IndexOf(Battle.Days,day);
+                    if(enemy>0)BeginBattle(enemy);
+                    else {traces[Night(b)]=true;Set(Page.After);}
+                }
                 else task.threat=true;
             }
             else { task.misses++;task.delay+=1.25f; }
@@ -205,7 +240,7 @@ namespace Yeonmo
 
     [Serializable] public class TaskState
     {
-        public int choice=-1,round,win,loss,other,first=-1,second=-1,score,spot,count;
+        public int choice=-1,round,first=-1,second=-1,score,spot,count;
         public int[] cards={0,1,2,3,0,1,2,3},lockState={0,0,0},parts=new int[4];
         public bool[] matched=new bool[8];
         public bool done,answered;
@@ -218,7 +253,7 @@ namespace Yeonmo
         {
             var rand=new Random();
             for(int i=7;i>0;i--){int j=rand.Next(i+1);int tmp=cards[i];cards[i]=cards[j];cards[j]=tmp;}
-            other=rand.Next(3);spot=rand.Next(9);
+            spot=rand.Next(9);
         }
         public string Record(Story b,int d)
         {
@@ -228,24 +263,13 @@ namespace Yeonmo
                 case 1:return "칠판의 달만 미해결";
                 case 2:return "거꾸로 듣기 "+score+"문제 정답";
                 case 3:return b.fortunes[(choice+count)%4].msg;
-                case 4:return "크림빵 수호령과 "+win+" 대 "+loss;
+                case 4:return "크림빵 수호령 봉인  "+round+"라운드";
                 case 5:return "타로 네 쌍, "+count+"회 시도";
                 case 6:return "사라진 푸딩의 범인";
                 case 7:return "도깨비불 다섯 개";
                 case 8:return "양철 상자 속 매점 쿠폰";
                 default:return "성불 대신 음료 세 잔";
             }
-        }
-        public void Hand(Story b,int partner,int me,int next)
-        {
-            if(done)return;
-            int v=(me-other+3)%3;round++;
-            if(partner==1&&v==2)v=0;
-            if(partner==2&&v==0)v=1;
-            if(v==1)win+=partner==3?2:1;
-            else if(v==2)loss++;
-            report="나 "+b.hands[me]+"   /   수호령 "+b.hands[other]+"      "+(v==1?"승리!":v==2?"패배":"무승부");
-            other=next;done=win>=2||loss>=2||round>=6;
         }
         public void Flip(int i)
         {

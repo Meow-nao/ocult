@@ -12,9 +12,9 @@ namespace Yeonmo
     [DisallowMultipleComponent]
     public sealed partial class Club:MonoBehaviour
     {
-        public static readonly string[] files={"title","room","fields","friends","walkerMale","seorin","doyun","isol","haejun","hero","couples","gather","double","paranormal"};
+        public static readonly string[] files={"title","room","fields","friends","walkerMale","seorin","doyun","isol","haejun","hero","couples","gather","double","paranormal","echoSong","cinema","heart","sixth","enemies"};
         static readonly string[] portraits={"seorin","doyun","isol","haejun","hero"};
-        const string Slot="ocult.beta1.slot", Album="ocult.beta1.gallery";
+        const string Slot="ocult.beta2.slot", LegacySlot="ocult.beta1.slot", Album="ocult.beta1.gallery";
         Story book;
         Game g;
         TaskState t=>g.task;
@@ -31,10 +31,10 @@ namespace Yeonmo
         GUIStyle label;
         GUIContent words=new GUIContent();
         AudioSource output;
-        AudioClip[] fx=new AudioClip[6];
+        AudioClip[] fx=new AudioClip[9];
         Texture2D beam,shade,foot;
         readonly Dictionary<string,Texture2D> art=new Dictionary<string,Texture2D>();
-        static readonly Color ink=Hex("171425"),panel=Hex("272139"),lineColor=Hex("625070"),cream=Hex("fff1e7"),rose=Hex("f8aec0"),mutedInk=Hex("cdbfd8"),red=Hex("ff788e"),gold=Hex("ffdc9e"),mint=Hex("99e2d0");
+        static readonly Color ink=Hex("151327"),panel=Hex("27233F"),lineColor=Hex("5d5275"),cream=Hex("fff1e7"),rose=Hex("ffadc5"),mutedInk=Hex("cdbfd8"),red=Hex("ff788e"),gold=Hex("f8d99f"),mint=Hex("99e2d0");
         static readonly Color[] accents={Hex("f7b4df"),Hex("abc9ff"),Hex("ffdb97"),Hex("a8e4c5"),gold,cream,red};
         static Color Hex(string s){ColorUtility.TryParseHtmlString("#"+s,out var c);return c;}
         static Color Alpha(Color c,float a){c.a=a;return c;}
@@ -107,7 +107,7 @@ namespace Yeonmo
         static AudioClip Sound(int i)
         {
             const int hz=22050;
-            float duration=new[]{.075f,.28f,.55f,.84f,.13f,.21f}[i];
+            float duration=new[]{.075f,.28f,.55f,.84f,.13f,.21f,.24f,.41f,.31f}[i];
             var data=new float[(int)(duration*hz)];
             var rng=new System.Random(94+i);
             float prev=0;
@@ -119,7 +119,11 @@ namespace Yeonmo
                   i==1?noise*(Mathf.Exp(-60*x)+Mathf.Exp(-90*Mathf.Abs(x-.12f)))*.45f:
                   i==2?Mathf.Sin(x*443)*(Mathf.Exp(-20*Mathf.Abs(x-.06f))+.63f*Mathf.Exp(-29*Mathf.Abs(x-.225f))):
                   i==3?(Mathf.Sin(x*236+x*x*45)*.37f+prev*.5f+Mathf.Sin(x*1722-x*x*328)*.12f)*Mathf.Sin(x/duration*Mathf.PI):
-                  i==4?(.65f*prev+Mathf.Sin(690*x)*.29f)*Mathf.Exp(-24*x):noise*Mathf.Sin(x/duration*Mathf.PI)*.12f;
+                  i==4?(.65f*prev+Mathf.Sin(690*x)*.29f)*Mathf.Exp(-24*x):
+                  i==5?noise*Mathf.Sin(x/duration*Mathf.PI)*.12f:
+                  i==6?(noise*.49f+Mathf.Sin(1390*x/(1+x*13)))*Mathf.Exp(-18*x):
+                  i==7?(prev*.7f+Mathf.Sin(490*x/(1+3*x))*.64f)*Mathf.Exp(-7*x):
+                  (prev*.43f+Mathf.Sin(2900*x+1500*x*x)*.35f)*Mathf.Sin(x/duration*Mathf.PI);
                 data[j]=p*Mathf.Min(j/35f,1)*Mathf.Min((data.Length-j)/90f,1);
             }
             var c=AudioClip.Create("Club_"+i,data.Length,1,hz,false);c.SetData(data,0);return c;
@@ -136,10 +140,11 @@ namespace Yeonmo
         }
         void Resume()
         {
-            if(!PlayerPrefs.HasKey(Slot))return;
+            string key=PlayerPrefs.HasKey(Slot)?Slot:LegacySlot;
+            if(!PlayerPrefs.HasKey(key))return;
             try{
-                var save=JsonUtility.FromJson<Game>(PlayerPrefs.GetString(Slot));
-                if(save!=null&&save.version==1&&save.day>=0&&save.day<10&&save.bond.Length==4&&save.traces.Length==5&&save.task!=null)g=save;
+                var save=JsonUtility.FromJson<Game>(PlayerPrefs.GetString(key));
+                if(save!=null&&(save.version==1||save.version==2)&&save.day>=0&&save.day<10&&save.bond.Length==4&&save.traces.Length==5&&save.task!=null){save.Upgrade();if(save.page!=Page.Fight||save.battle!=null)g=save;}
             }catch{g=null;}
         }
         void OnApplicationQuit(){Save();}
@@ -150,7 +155,7 @@ namespace Yeonmo
         void Change()
         {
             modal="";walking=going=false;activeTarget=-1;startTime=letterTime=tick;showCG=false;
-            lightTimer=0;beat=0;
+            lightTimer=0;beat=0;hot=-1;ResetFX();
             if(g.page==Page.Credits)seen|=1<<g.ending;
             if(g.page==Page.Shadow||g.page==Page.Caught)Sfx(3);
             Save();
@@ -184,10 +189,17 @@ namespace Yeonmo
             if(error!="")return;
             if(Key(KeyCode.Escape)){Back();return;}
             if(Key(KeyCode.M)){muted=!muted;Save();Toast(muted?"효과음 끔":"효과음 켬");}
+            if(!title&&g.page==Page.Field&&Key(KeyCode.Tab)&&(modal==""||modal=="map")){modal=modal==""?"map":"";Sfx(5);return;}
             if(modal!=""||title)return;
             if(Key(KeyCode.J)){modal="journal";return;}
             if(dirty&&tick>autosave)Save();
-            if(g.page==Page.Field){Move(dt);return;}
+            if(g.page==Page.Field)
+            {
+                if(Key(KeyCode.B)){modal="training";return;}
+                for(int i=0;i<4;i++)if(Key((KeyCode)((int)KeyCode.Alpha1+i))){Visit(i);return;}
+                Move(dt);return;
+            }
+            if(g.page==Page.Fight){UpdateBattle(dt);return;}
             if(g.page==Page.Hunt)
             {
                 bool before=t.threat;int old=t.panic;
@@ -230,7 +242,7 @@ namespace Yeonmo
         }
         void Face(int id,int expression,Rect r)
         {
-            Box(In(r,-4),accents[id],3);
+            Box(In(r,-4),Alpha(accents[id],.7f),6);Box(In(r,-3),ink,5);
             Pic(portraits[id],r,Mathf.Clamp(expression,0,5),3,2,Tone(.97f,1),.005f);
         }
         void Text(Rect r,string s,int size=22,Color? c=null,bool bold=false,bool center=false)
@@ -253,8 +265,9 @@ namespace Yeonmo
         {
             bool hover=enabled&&r.Contains(pointer);
             Color baseColor=tint??rose;
+            if(enabled&&main)Box(R(r.x,r.y+3,r.width,r.height),Color.Lerp(baseColor,ink,.65f),10);
             Box(r,!enabled?Hex("383046"):hover?cream:main?baseColor:lineColor,10);
-            if(enabled&&!main&&!hover)Box(In(r,1),Hex("342c48"),9);
+            if(enabled&&!main&&!hover)Box(In(r,1),Hex("302b48"),9);
             Text(In(r,4),s,size,!enabled?Hex("a898b1"):hover||main?ink:tint??cream,true,true);
             return enabled&&Hit(r);
         }
@@ -270,13 +283,13 @@ namespace Yeonmo
         }
         void EndingArt(Rect target,int i)
         {
-            if(i<4)Pic("couples",target,i,2,2,Tone(),.004f);
-            else if(i<6)Pic("gather",target,i-4,1,2,Tone(),.004f);
-            else Pic("double",target,0,1,1,Tone());
+            Pic(endingKeys[i],target,0,1,1,Tone());
         }
+        static readonly string[] endingKeys={"couples","echoSong","cinema","heart","gather","sixth","double"};
         void Backdrop()
         {
-            if(!title&&(g.page==Page.Ending||g.page==Page.Credits))EndingArt(full,g.ending);
+            if(!title&&g.page==Page.Fight)Pic("paranormal",full,new[]{0,1,3,0}[g.battle.boss],2,2,Tone(.57f,.75f),.005f);
+            else if(!title&&(g.page==Page.Ending||g.page==Page.Credits))EndingArt(full,g.ending);
             else if(!title&&(g.page==Page.Shadow||g.page==Page.After||g.page==Page.Hunt||g.page==Page.Caught))
                 Pic("paranormal",full,night.room,2,2,Tone(),.004f);
             else if(title||g.page==Page.Choose)Pic("title",full,0,1,1,Tone(.94f,1));
@@ -297,6 +310,7 @@ namespace Yeonmo
                 else switch(g.page)
                 {
                     case Page.Hunt:HuntView();break;
+                    case Page.Fight:FightView();break;
                     case Page.Caught:Caught();break;
                     case Page.Play:Activity();break;
                     case Page.Date:DateView();break;
@@ -324,6 +338,7 @@ namespace Yeonmo
             g=new Game();title=false;
             g.day=screen==2?book.nights[index].day:screen==3?9:index;
             g.Travel(g.FriendRoom(id));
+            if(screen==4){g.day=Battle.Days[index];g.friend=id;g.BeginBattle(index);}
             if(screen==1)g.Partner(id);
             if(screen==2){g.friend=id;g.Set(Page.Shadow);}
             if(screen==3){g.friend=id;g.lastWalk=true;g.ending=index;g.Set(Page.Ending);}

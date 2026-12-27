@@ -14,7 +14,7 @@ public class ClubStudio:EditorWindow
     static string[] Faces={"기본","수줍음","놀람","공포","장난 / 의심","웃음"};
     static string[] Names={"서린","도윤","이솔","해준","한결","서술","목소리","오늘의 짝"};
     static string[] Pages={"활동 대사","짝 이벤트","밤 조사","엔딩","규칙과 그림"};
-    int tab,day,who,end,night;
+    int tab,day,who,end,night,test;
     Story book;
     string loaded,info;
     Vector2 scroll;
@@ -80,6 +80,19 @@ public class ClubStudio:EditorWindow
         if(GUILayout.Button("소재 폴더"))EditorUtility.RevealInFinder(FileName);
         EditorGUILayout.EndHorizontal();
         EditorGUILayout.HelpBox(info??"",MessageType.Info);if(book==null)return;
+        EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+        EditorGUILayout.LabelField("저장하지 않는 장면 테스트",EditorStyles.boldLabel);
+        test=GUILayout.Toolbar(test,new[]{"학교","활동 대사","밤 조사","엔딩"});
+        EditorGUILayout.BeginHorizontal();
+        if(test<=1)day=EditorGUILayout.IntSlider(day+1,1,10)-1;
+        if(test==2)night=EditorGUILayout.IntSlider(night+1,1,5)-1;
+        if(test==3)end=EditorGUILayout.IntSlider(end+1,1,7)-1;
+        GUILayout.Label(test==2?book.nights[night].title:test==3?book.endings[end].name:book.days[day].title,GUILayout.Width(160));
+        if(test<3)who=EditorGUILayout.Popup(who,new[]{"서린","도윤","이솔","해준"},GUILayout.Width(80));
+        using(new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode))
+            if(GUILayout.Button("저장한 장면 실행",GUILayout.Width(142)))PlayTest();
+        EditorGUILayout.EndHorizontal();
+        EditorGUILayout.EndVertical();
         int choice=GUILayout.Toolbar(tab,Pages);
         if(tab!=choice){tab=choice;scroll=Vector2.zero;GUI.FocusControl(null);}
         if(tab<=1)day=EditorGUILayout.IntSlider("활동일",day+1,1,10)-1;
@@ -119,6 +132,16 @@ public class ClubStudio:EditorWindow
                 break;
         }
         EditorGUILayout.EndScrollView();
+    }
+    void PlayTest()
+    {
+        if(EditorApplication.isPlayingOrWillChangePlaymode)return;
+        if(!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
+        Verify();
+        EditorSceneManager.OpenScene(Scene);
+        int index=test==2?night:test==3?end:day;
+        SessionState.SetInt("Yeonmo.ScenePreview",test*1000+index*10+who);
+        EditorApplication.isPlaying=true;
     }
     [MenuItem("Ocult/03  데이터 검사")]
     public static void Verify()

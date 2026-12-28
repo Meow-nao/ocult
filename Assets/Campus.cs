@@ -4,26 +4,50 @@ namespace Yeonmo
 {
     public sealed partial class Club
     {
-        // The character atlas is hand-drawn. The gaps between heads differ from those between skirts.
-        static readonly float[,] bounds={
-            {1,457,893,1292,1741,2171},
-            {1,461,879,1292,1741,2171},
-            {1,461,852,1326,1741,2171}
-        };
-        static readonly float[] cuts={0,256,356,724};
-        static readonly float[] centers={232,673,1086,1513,1954};
+        // Coordinates use the original 1774 x 887 canvas, measured from the upper left.
+        static readonly float[] margins={84,388,711,1035,1378,1675};
+        static readonly float[] centers={236,544,882,1207,1520};
         void Figure(int id,float x,float floor,float height,Color color)
         {
-            float z=height/724;
+            float z=height/881f,left=margins[id],width=margins[id+1]-left;
             GUI.color=color;
-            for(int band=0;band<3;band++)
-            {
-                float left=bounds[band,id],w=bounds[band,id+1]-left,h=cuts[band+1]-cuts[band];
-                var src=R(left/2172,1-cuts[band+1]/724,w/2172,h/724);
-                var dst=R(x+(left-centers[id])*z,floor-height+cuts[band]*z,w*z,h*z);
-                GUI.DrawTextureWithTexCoords(dst,art["friends"],src,true);
-            }
+            var dst=R(x+(left-centers[id])*z,floor-height,width*z,887*z);
+            GUI.DrawTextureWithTexCoords(dst,art["friends"],R(left/1774f,0,width/1774f,1),true);
             GUI.color=Color.white;
+        }
+        int previewMember=-1;
+        static readonly string[] expressionNames={"기본","수줍음","놀람","공포","의심","웃음"};
+        string CastName(int id)=>id==4?"한결":book.crew[id].nick;
+        void CastView()
+        {
+            Card(R(46,36,1188,648));
+            Text(R(83,60,620,48),previewMember<0?"인물첩    /    연모고 오컬트부":"인물첩    /    "+CastName(previewMember),27,cream,true);
+            if(Btn(R(1071,60,125,44),"닫기",false,true,18)){modal="";return;}
+            if(previewMember>=0&&Btn(R(901,60,155,44),"전체 보기",false,true,18)){previewMember=-1;return;}
+            if(previewMember<0)
+            {
+                Text(R(592,61,456,44),"인물을 선택하면 표정 여섯 가지를 볼 수 있어요.",16,mutedInk,false,true);
+                for(int i=0;i<5;i++)
+                {
+                    float x=194+223*i;
+                    Draw(foot,R(x-85,560,170,32),Alpha(accents[i],.45f));
+                    Figure(i,x,577,449,Color.white);
+                    if(Hit(R(x-100,123,200,464))){previewMember=i;return;}
+                }
+            }
+            else
+            {
+                Draw(foot,R(155,558,190,32),Alpha(accents[previewMember],.5f));
+                Figure(previewMember,250,576,458,Color.white);
+                for(int n=0;n<6;n++)
+                {
+                    float x=446+n%3*256,y=124+n/3*236;
+                    Face(previewMember,n,R(x,y,193,193));
+                    Text(R(x,y+198,193,30),expressionNames[n],16,mutedInk,false,true);
+                }
+            }
+            for(int i=0;i<5;i++)
+                if(Btn(R(96+223*i,606,196,49),CastName(i),i==previewMember,true,19,accents[i])){previewMember=i;return;}
         }
         void Dot(float x,float y,float size,Color c)
         {

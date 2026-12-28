@@ -27,10 +27,11 @@ namespace Yeonmo
             {if(exists){title=false;Change();}else StartRun();return;}
             if(exists&&Btn(R(58,459,277,50),"새로 시작"))modal="reset";
             float y=exists?522:460;
-            if(Btn(R(58,y,133,49),"사진첩"))modal="album";
-            if(Btn(R(202,y,133,49),"설정"))modal="settings";
+            if(Btn(R(58,y,90,49),"사진첩",false,true,17))modal="album";
+            if(Btn(R(153,y,90,49),"인물첩",false,true,17)){previewMember=-1;modal="cast";}
+            if(Btn(R(248,y,87,49),"설정",false,true,17))modal="settings";
             if(Btn(R(58,y+61,277,46),"게임 종료",false,true,17))modal="exit";
-            Text(R(68,657,690,34),"BETA  0.2     /     한결의 열흘     ·     자동 저장     ·     F5  그림과 대사 새로 읽기",15,mutedInk);
+            Text(R(68,657,690,34),"BETA  0.2.1     /     한결의 열흘     ·     자동 저장     ·     F5  그림과 대사 새로 읽기",15,mutedInk);
         }
         Vector2 Point(int i)
         {
@@ -94,7 +95,7 @@ namespace Yeonmo
             if(walking)
             {
                 g.x=next.x;g.y=next.y;g.dir=Mathf.Abs(v.x)>Mathf.Abs(v.y)?(v.x>0?1:3):(v.y>0?0:2);
-                step+=dt*9.6f;if((pulse-=dt)<=0){Sfx(4);pulse=.33f;}dirty=true;
+                step+=dt*8f;if((pulse-=dt)<=0){Sfx(4);pulse=.33f;}dirty=true;
             }
             hot=-1;float best=13;
             for(int i=0;i<8;i++)if(Visible(i))
@@ -122,9 +123,10 @@ namespace Yeonmo
                 Vector2 coord=Point(i),p=ScreenPoint(coord);
                 if(!player&&g.y<coord.y){DrawPlayer();player=true;}
                 float lift=quiet?0:Mathf.Sin(tick*1.5f+i*3)*2;
-                Rect r=R(p.x-51,p.y-135+lift,102,136);
-                Draw(foot,R(p.x-46,p.y-14,92,27),Alpha(ink,.77f));
-                Figure(i,p.x,p.y+lift,141,Tone(.96f,1));
+                const float h=188;
+                Rect r=R(p.x-44,p.y-h+lift,88,h);
+                Draw(foot,R(p.x-37,p.y-10,74,21),Alpha(ink,.77f));
+                Figure(i,p.x,p.y+lift,h,Tone(.96f,1));
                 Rect tag=R(p.x-46,p.y+4,92,32);
                 if(Btn(tag,TargetName(i)+(g.gifts[i]==1?" !":""),hot==i,true,16,accents[i])||Hit(r))
                 {activeTarget=i;goal=Approach(i);going=true;return;}
@@ -135,11 +137,25 @@ namespace Yeonmo
             Text(R(18,660,774,40),"WASD   이동      E   조사      1~4   장소 이동      Tab   지도      B   모의 전투",16,mutedInk);
             Text(R(821,660,431,40),hot>=0?"E    "+TargetName(hot):location.name+"    /    "+(g.day+1)+"일차",18,gold,true,true);
         }
+        // Four 256 x 512 poses per direction. Reflect the right-facing row for the left.
+        static readonly float[] pivotX={143,388,636,881, 134,384,623,884, 145,387,636,881};
+        static readonly float[] baseline={488,990,1511};
+        static readonly int[] walkCycle={0,1,0,2};
         void DrawPlayer()
         {
-            var p=ScreenPoint(new Vector2(g.x,g.y));Draw(foot,R(p.x-42,p.y-14,84,28),Alpha(ink,.8f));
-            int frame=walking?(int)step%4:0;
-            Pic("walkerMale",R(p.x-72,p.y-139,144,144),g.dir*4+frame,4,4,Tone(.96f,1),.003f);
+            var p=ScreenPoint(new Vector2(g.x,g.y));
+            Draw(foot,R(p.x-37,p.y-10,74,21),Alpha(ink,.8f));
+            bool flip=g.dir==3;
+            int row=flip?1:g.dir,beatIndex=(int)step%4;
+            int frame=walking?(row==1?beatIndex:walkCycle[beatIndex]):0;
+            float z=187f/484,center=pivotX[row*4+frame]-frame*256;
+            if(flip)center=256-center;
+            float u=frame*.25f+(flip?.25f:0);
+            var src=R(u,1-(row+1)/3f,flip?-.25f:.25f,1f/3f);
+            var dst=R(p.x-center*z,p.y-(baseline[row]-512*row)*z,256*z,512*z);
+            GUI.color=Tone(.96f,1);
+            GUI.DrawTextureWithTexCoords(dst,art["walkerMale"],src,true);
+            GUI.color=Color.white;
             Box(R(p.x-20,p.y+4,40,4),gold,2);
         }
         void MenuButton(){if(Btn(R(1130,25,120,43),"메뉴  Esc",false,true,17))modal="pause";}
@@ -221,6 +237,7 @@ namespace Yeonmo
         void Popup()
         {
             Box(full,Alpha(ink,.78f));
+            if(modal=="cast"){CastView();return;}
             if(modal=="map"){CampusMap();return;}
             if(modal=="training"){Training();return;}
             if(modal=="battleHelp"){BattleHelp();return;}

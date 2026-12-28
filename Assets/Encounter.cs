@@ -151,17 +151,17 @@ namespace Yeonmo
             for(int j=0;j<5;j++)
             {
                 int i=j==0?2:j==1?1:j==2?0:j==3?3:4;
-                float x=j<2?198+j*234:96+(j-2)*239;
-                float y=j<2?257:372,h=j<2?135:156;
+                float x=j<2?211+j*244:90+(j-2)*244;
+                float y=j<2?297:371,h=j<2?188:216;
                 bool acting=fxActor==i;
                 float dx=acting?swing*102:hpDiff[i]<0?-swing*27:0;
-                float dy=acting?-swing*32:quiet||b.hp[i]<=0?0:Mathf.Sin(3*tick+i)*2;
+                float dy=acting?-swing*(j<2?7:26):quiet||b.hp[i]<=0?0:Mathf.Sin(3*tick+i)*2;
                 bool active=!locked&&b.selected==i,threat=!b.Broken&&!b.Over&&b.hp[i]>0&&(b.All||b.target==i);
-                Draw(foot,R(x-92,y-15,184,33),active?gold:threat?red:ink);
+                Draw(foot,R(x-54,y-12,108,26),active?gold:threat?red:ink);
                 if(active)Box(R(x-31,y-1,62,4),gold,2);
                 if(b.hp[i]>0)
                 {
-                    if(b.shield[i]>0)Draw(foot,R(x-108,y-h-26,216,203),mint);
+                    if(b.shield[i]>0)Draw(foot,R(x-74,y-h-10,148,h+22),mint);
                     Figure(i,x+dx,y+dy,h,b.Ready(i)||acting?Color.white:Hex("b1a7c4"));
                     if(threat)Text(R(x+44,y-h+7,31,35),"!",27,red,true,true);
                 }
